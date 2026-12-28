@@ -443,7 +443,9 @@ def main():
     cv = Canvas(W * SS, H * SS)
     draw_scene(cv)
     width, height, rgb = cv.downsample(SS)
-    out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "entry.png")
+    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or os.path.dirname(os.path.abspath(__file__))
+    os.makedirs(out_dir, exist_ok=True)
+    out = os.path.join(out_dir, "entry.png")
     write_png(out, width, height, rgb)
     print("Wrote %s (%dx%d)" % (out, width, height))
 
