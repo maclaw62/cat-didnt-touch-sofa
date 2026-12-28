@@ -1,4 +1,4 @@
-"""Draw one programmatic image of an innocent-looking cat beside a ruined sofa."""
+"""Generate one image: an innocent-looking cat beside an exploded sofa armrest."""
 
 import math
 import os
@@ -6,317 +6,295 @@ import random
 
 from PIL import Image, ImageDraw
 
-
 W, H = 1200, 900
+random.seed(20261228)
 
 
-def dashed_line(draw, start, end, fill, width=3, dash=14, gap=10):
-    x1, y1 = start
-    x2, y2 = end
-    length = math.hypot(x2 - x1, y2 - y1)
-    if length == 0:
-        return
-    ux, uy = (x2 - x1) / length, (y2 - y1) / length
-    pos = 0
-    while pos < length:
-        stop = min(pos + dash, length)
-        draw.line(
-            [(x1 + ux * pos, y1 + uy * pos), (x1 + ux * stop, y1 + uy * stop)],
-            fill=fill,
-            width=width,
-        )
-        pos += dash + gap
+def rounded(draw, box, radius, fill, outline=None, width=1):
+    draw.rounded_rectangle(box, radius=radius, fill=fill, outline=outline, width=width)
 
 
-def puff(draw, cx, cy, radius, rng, outline=(205, 190, 165)):
-    """Draw one fluffy clump made from overlapping soft circles."""
-    for _ in range(9):
-        angle = rng.uniform(0, math.tau)
-        dist = rng.uniform(0, radius * 0.48)
-        r = rng.uniform(radius * 0.42, radius * 0.72)
-        x = cx + math.cos(angle) * dist
-        y = cy + math.sin(angle) * dist * 0.72
-        shade = rng.choice([(255, 252, 240), (250, 242, 222), (244, 231, 205)])
-        draw.ellipse([x - r, y - r * 0.78, x + r, y + r * 0.78], fill=shade, outline=outline, width=2)
-    draw.arc([cx - radius * 0.55, cy - radius * 0.35, cx + radius * 0.55, cy + radius * 0.45],
-             start=15, end=165, fill=(220, 205, 180), width=3)
+def draw_room(draw):
+    # Wall and floor
+    draw.rectangle([0, 0, W, 610], fill=(250, 226, 190))
+    draw.rectangle([0, 610, W, H], fill=(176, 116, 72))
+    for x in range(-80, W, 150):
+        draw.line([x, 610, x - 90, H], fill=(145, 91, 55), width=5)
+    draw.rectangle([0, 596, W, 616], fill=(224, 186, 142))
+
+    # Window with curtains and daylight
+    rounded(draw, [72, 70, 338, 390], 18, (173, 222, 245), (112, 78, 52), 10)
+    draw.line([205, 78, 205, 382], fill=(112, 78, 52), width=8)
+    draw.line([80, 230, 330, 230], fill=(112, 78, 52), width=8)
+    draw.ellipse([112, 104, 178, 170], fill=(255, 225, 105))
+    for cx, cy in [(245, 128), (282, 118), (310, 140)]:
+        draw.ellipse([cx - 38, cy - 20, cx + 38, cy + 22], fill=(255, 255, 255))
+    draw.polygon([(62, 58), (128, 58), (104, 402), (58, 402)], fill=(196, 72, 78))
+    draw.polygon([(348, 58), (282, 58), (306, 402), (352, 402)], fill=(196, 72, 78))
+    for x in (82, 104, 306, 328):
+        draw.line([x, 70, x - 8, 390], fill=(150, 45, 55), width=5)
+
+    # Framed picture and wall clock
+    rounded(draw, [900, 82, 1095, 245], 10, (255, 248, 225), (105, 70, 45), 8)
+    draw.ellipse([958, 112, 1038, 192], fill=(245, 178, 84))
+    draw.polygon([(918, 225), (985, 165), (1030, 225)], fill=(95, 150, 105))
+    draw.polygon([(1000, 225), (1052, 178), (1082, 225)], fill=(70, 125, 90))
+    draw.ellipse([430, 78, 540, 188], fill=(255, 252, 240), outline=(90, 65, 45), width=8)
+    draw.line([485, 133, 485, 98], fill=(60, 45, 35), width=7)
+    draw.line([485, 133, 518, 148], fill=(60, 45, 35), width=7)
+    draw.ellipse([477, 125, 493, 141], fill=(210, 70, 70))
+
+    # Rug
+    draw.ellipse([150, 690, 1080, 880], fill=(178, 64, 76))
+    draw.ellipse([205, 715, 1025, 858], fill=(222, 132, 105))
+    draw.ellipse([285, 742, 945, 832], fill=(246, 205, 154))
+    for x in range(330, 920, 72):
+        draw.ellipse([x, 778, x + 24, 796], fill=(190, 90, 82))
+
+    # Floor lamp
+    draw.line([1112, 330, 1112, 735], fill=(80, 58, 42), width=10)
+    draw.polygon([(1058, 335), (1166, 335), (1138, 225), (1086, 225)], fill=(255, 205, 105), outline=(170, 120, 55))
+    draw.ellipse([1062, 728, 1162, 752], fill=(80, 58, 42))
 
 
-def draw_background(draw):
-    # Warm wall, skirting board and wooden floor.
-    draw.rectangle([0, 0, W, 610], fill=(246, 226, 190))
-    draw.rectangle([0, 585, W, 625], fill=(255, 248, 231))
-    draw.rectangle([0, 625, W, H], fill=(176, 116, 72))
-    for y in range(650, H, 48):
-        draw.line([(0, y), (W, y)], fill=(145, 88, 52), width=3)
-    for x in range(-80, W, 190):
-        draw.line([(x, 625), (x + 90, H)], fill=(154, 96, 58), width=2)
+def draw_sofa(draw):
+    sofa = (62, 132, 166)
+    dark = (38, 92, 122)
+    light = (96, 168, 198)
+    outline = (28, 70, 96)
 
-    # Window with blue sky, sun and curtains.
-    draw.rounded_rectangle([62, 58, 330, 372], radius=18, fill=(112, 190, 224), outline=(255, 255, 255), width=14)
-    draw.ellipse([238, 88, 306, 156], fill=(255, 214, 84))
-    for cx, cy, r in [(120, 145, 34), (158, 132, 42), (198, 148, 32), (105, 285, 28), (145, 272, 36)]:
-        draw.ellipse([cx - r, cy - r * 0.55, cx + r, cy + r * 0.55], fill=(240, 251, 255))
-    draw.line([(196, 58), (196, 372)], fill=(255, 255, 255), width=10)
-    draw.line([(62, 215), (330, 215)], fill=(255, 255, 255), width=10)
-    draw.polygon([(48, 42), (112, 42), (88, 390), (42, 390)], fill=(205, 78, 86))
-    draw.polygon([(282, 42), (346, 42), (354, 390), (306, 390)], fill=(205, 78, 86))
-    for x in (66, 88, 310, 332):
-        draw.line([(x, 55), (x - 8, 378)], fill=(164, 48, 62), width=4)
-    draw.line([(35, 42), (360, 42)], fill=(112, 72, 48), width=9)
+    # Legs and shadow
+    draw.ellipse([300, 720, 900, 782], fill=(120, 70, 45))
+    for x in (350, 820):
+        draw.polygon([(x, 690), (x + 34, 690), (x + 26, 760), (x + 6, 760)], fill=(92, 58, 38))
 
-    # A simple framed picture and a wall lamp.
-    draw.rounded_rectangle([455, 78, 690, 238], radius=8, fill=(255, 250, 235), outline=(112, 72, 48), width=10)
-    draw.polygon([(480, 218), (555, 125), (615, 190), (650, 150), (675, 218)], fill=(105, 164, 112))
-    draw.ellipse([492, 96, 535, 139], fill=(255, 196, 72))
-    draw.line([(1040, 92), (1040, 190)], fill=(90, 70, 60), width=7)
-    draw.polygon([(985, 190), (1095, 190), (1068, 118), (1012, 118)], fill=(255, 184, 82), outline=(190, 116, 48))
-    draw.ellipse([1008, 182, 1072, 214], fill=(255, 226, 140))
+    # Backrest
+    rounded(draw, [310, 300, 885, 570], 55, sofa, outline, 7)
+    rounded(draw, [338, 328, 575, 535], 42, light, dark, 5)
+    rounded(draw, [590, 328, 825, 535], 42, (82, 155, 188), dark, 5)
+    for cx in (456, 707):
+        for cy in (395, 470):
+            draw.ellipse([cx - 10, cy - 10, cx + 10, cy + 10], fill=dark)
+            draw.ellipse([cx - 4, cy - 4, cx + 4, cy + 4], fill=(210, 235, 245))
 
-    # Big patterned rug under the evidence.
-    draw.ellipse([72, 650, 1135, 885], fill=(66, 128, 142), outline=(39, 91, 105), width=8)
-    draw.ellipse([128, 678, 1079, 858], outline=(242, 205, 126), width=6)
-    draw.ellipse([205, 706, 1002, 832], outline=(231, 126, 105), width=4)
-    for x in range(190, 1040, 105):
-        draw.polygon([(x, 752), (x + 24, 776), (x, 800), (x - 24, 776)], outline=(242, 205, 126), width=3)
+    # Seat cushions
+    rounded(draw, [345, 520, 585, 665], 38, (88, 160, 192), outline, 6)
+    rounded(draw, [580, 520, 820, 665], 38, (74, 148, 184), outline, 6)
+    draw.line([582, 535, 582, 650], fill=dark, width=6)
+    for x in range(375, 800, 42):
+        draw.line([x, 640, x + 20, 640], fill=(190, 225, 240), width=3)
 
+    # Intact left armrest
+    rounded(draw, [278, 430, 405, 700], 48, sofa, outline, 7)
+    draw.ellipse([292, 415, 392, 505], fill=light, outline=outline, width=6)
+    for y in range(520, 665, 34):
+        draw.line([310, y, 378, y], fill=dark, width=4)
 
-def draw_sofa(draw, rng):
-    # Floor shadow and wooden legs.
-    draw.ellipse([105, 690, 850, 770], fill=(116, 72, 45))
-    for x in (178, 742):
-        draw.polygon([(x, 665), (x + 38, 665), (x + 28, 735), (x + 8, 735)], fill=(91, 55, 34))
+    # Base front
+    rounded(draw, [330, 640, 875, 725], 28, dark, outline, 6)
+    draw.line([355, 682, 850, 682], fill=(130, 195, 220), width=5)
 
-    teal = (35, 139, 143)
-    dark_teal = (22, 102, 112)
-    light_teal = (72, 174, 174)
+    # Throw pillow on the intact side
+    draw.polygon([(405, 455), (505, 430), (535, 540), (438, 568)], fill=(245, 190, 72), outline=(180, 125, 40))
+    draw.ellipse([452, 478, 492, 518], fill=(214, 92, 82))
 
-    # Main backrest, with three plump back cushions.
-    draw.rounded_rectangle([150, 285, 820, 585], radius=58, fill=dark_teal, outline=(16, 76, 88), width=7)
-    for i, x in enumerate((178, 385, 592)):
-        draw.rounded_rectangle([x, 312, x + 190, 548], radius=42, fill=teal, outline=dark_teal, width=5)
-        draw.rounded_rectangle([x + 18, 330, x + 172, 430], radius=34, fill=light_teal)
-        for bx in (x + 55, x + 95, x + 135):
-            for by in (385, 465):
-                draw.ellipse([bx - 8, by - 8, bx + 8, by + 8], fill=(18, 82, 94), outline=(105, 199, 194), width=2)
-        dashed_line(draw, (x + 24, 522), (x + 166, 522), fill=(145, 220, 211), width=3)
-
-    # Seat base and two seat cushions.
-    draw.rounded_rectangle([135, 520, 835, 700], radius=38, fill=dark_teal, outline=(16, 76, 88), width=7)
-    for x in (205, 475):
-        draw.rounded_rectangle([x, 518, x + 255, 642], radius=34, fill=(48, 158, 160), outline=dark_teal, width=5)
-        dashed_line(draw, (x + 25, 612), (x + 230, 612), fill=(150, 225, 216), width=3)
-
-    # A cat-shaped dent pressed into the right seat cushion.
-    dent = (31, 119, 126)
-    draw.ellipse([548, 548, 665, 620], fill=dent)
-    draw.ellipse([622, 522, 700, 590], fill=dent)
-    draw.polygon([(638, 535), (646, 500), (668, 528)], fill=dent)
-    draw.polygon([(674, 530), (696, 502), (700, 540)], fill=dent)
-    draw.arc([520, 560, 635, 642], start=300, end=95, fill=dent, width=17)
-
-    # Intact left armrest.
-    draw.rounded_rectangle([105, 405, 235, 690], radius=55, fill=teal, outline=dark_teal, width=7)
-    draw.ellipse([118, 392, 228, 492], fill=light_teal, outline=dark_teal, width=5)
-    dashed_line(draw, (145, 500), (145, 650), fill=(145, 220, 211), width=3)
-    dashed_line(draw, (198, 500), (198, 650), fill=(145, 220, 211), width=3)
-
-    # Right armrest: torn shell, dark cavity and jagged fabric flaps.
-    draw.rounded_rectangle([735, 405, 865, 690], radius=55, fill=teal, outline=dark_teal, width=7)
+    # Right armrest: torn shell, exposed springs and jagged fabric
+    rounded(draw, [790, 445, 925, 705], 46, sofa, outline, 7)
     draw.polygon(
-        [(758, 430), (810, 398), (838, 452), (872, 478), (842, 526), (878, 575),
-         (830, 610), (850, 665), (782, 650), (748, 600), (778, 548), (742, 500)],
-        fill=(62, 43, 38), outline=(16, 76, 88), width=6,
+        [(815, 470), (875, 430), (900, 485), (862, 520), (915, 555),
+         (865, 600), (910, 650), (830, 675), (805, 590), (835, 535)],
+        fill=(245, 238, 220), outline=outline,
     )
-    flaps = [
-        [(758, 430), (712, 392), (742, 478)],
-        [(838, 452), (902, 420), (872, 505)],
-        [(842, 526), (918, 540), (856, 590)],
-        [(782, 650), (742, 716), (828, 688)],
+    draw.polygon([(838, 490), (888, 468), (872, 530), (918, 565), (858, 612), (895, 652), (838, 640)],
+                 fill=(205, 180, 150), outline=(120, 92, 65))
+    # Springs
+    for base_y in (505, 560, 615):
+        pts = []
+        for i in range(25):
+            pts.append((825 + i * 3.4, base_y + math.sin(i * 1.35) * 13))
+        draw.line(pts, fill=(95, 100, 110), width=5)
+    # Torn fabric flaps
+    draw.polygon([(805, 455), (760, 405), (830, 420)], fill=light, outline=outline)
+    draw.polygon([(905, 500), (965, 455), (930, 540)], fill=sofa, outline=outline)
+    draw.polygon([(895, 635), (960, 665), (880, 690)], fill=dark, outline=outline)
+    # Claw slashes
+    for dx in (0, 28, 56):
+        draw.line([820 + dx, 455, 790 + dx, 545], fill=(245, 250, 252), width=7)
+        draw.line([822 + dx, 457, 792 + dx, 547], fill=(35, 75, 100), width=2)
+
+
+def cotton_puff(draw, cx, cy, r):
+    for dx, dy, rr in [(-0.55, 0.1, 0.62), (0, -0.28, 0.78), (0.55, 0.08, 0.64), (0, 0.32, 0.7)]:
+        x, y = cx + dx * r, cy + dy * r
+        draw.ellipse([x - rr * r, y - rr * r * 0.78, x + rr * r, y + rr * r * 0.78],
+                     fill=(255, 253, 248), outline=(215, 205, 190), width=3)
+    draw.arc([cx - r * 0.45, cy - r * 0.35, cx + r * 0.35, cy + r * 0.35],
+             200, 330, fill=(225, 216, 200), width=3)
+
+
+def draw_explosion(draw):
+    # Burst lines around the ruined armrest
+    cx, cy = 875, 545
+    for ang in range(-150, 161, 24):
+        a = math.radians(ang)
+        x1, y1 = cx + math.cos(a) * 105, cy + math.sin(a) * 92
+        x2, y2 = cx + math.cos(a) * 165, cy + math.sin(a) * 145
+        draw.line([x1, y1, x2, y2], fill=(245, 170, 60), width=7)
+
+    # Flying and settled stuffing
+    puffs = [
+        (875, 430, 58), (945, 475, 46), (820, 500, 42), (970, 585, 52),
+        (900, 650, 48), (790, 635, 38), (1015, 500, 34), (1025, 650, 42),
+        (735, 560, 30), (760, 700, 36), (945, 720, 40), (690, 650, 28),
+        (640, 600, 24), (700, 455, 26), (985, 395, 28), (610, 690, 26),
     ]
-    for flap in flaps:
-        draw.polygon(flap, fill=(48, 158, 160), outline=dark_teal, width=5)
-    # Claw slashes across the surviving fabric.
-    for offset in range(0, 66, 22):
-        draw.line([(752 + offset, 618), (790 + offset, 548)], fill=(210, 245, 238), width=6)
-        draw.line([(760 + offset, 470), (724 + offset, 532)], fill=(210, 245, 238), width=5)
-    # Loose threads curling from the tear.
-    for sx, sy in [(770, 445), (845, 500), (800, 625), (858, 585)]:
-        pts = [(sx + 18 * math.sin(t / 9), sy + t) for t in range(0, 58, 6)]
-        draw.line(pts, fill=(255, 231, 170), width=4)
+    for cx, cy, r in puffs:
+        cotton_puff(draw, cx, cy, r)
 
-    # Stuffing bursting out of the armrest in every direction.
-    burst = [(805, 455, 58), (858, 500, 66), (800, 545, 72), (862, 590, 58),
-             (782, 622, 52), (905, 455, 38), (930, 545, 44), (895, 650, 48),
-             (742, 392, 34), (690, 455, 28), (955, 625, 34), (720, 665, 42)]
-    for cx, cy, r in burst:
-        puff(draw, cx, cy, r, rng)
-    # Flying strands and small scraps.
-    for _ in range(34):
-        x = rng.randint(650, 1010)
-        y = rng.randint(330, 700)
-        length = rng.randint(18, 58)
-        angle = rng.uniform(-0.9, 0.9)
-        draw.line([(x, y), (x + length * math.cos(angle), y + length * math.sin(angle))],
-                  fill=(255, 248, 225), width=rng.randint(3, 6))
-        draw.ellipse([x - 5, y - 4, x + 5, y + 4], fill=(250, 240, 214))
-    # Fallen clumps around the sofa base.
-    for cx, cy, r in [(690, 720, 42), (790, 735, 54), (880, 720, 44), (610, 742, 32), (955, 742, 30)]:
-        puff(draw, cx, cy, r, rng)
-
-
-def draw_paw_trail(draw, rng):
-    """Stuffing paw prints leading from the wreck straight to the suspect."""
-    prints = [(842, 748, -18), (878, 782, 14), (914, 752, -14), (946, 790, 12), (978, 758, -10)]
-    for cx, cy, tilt in prints:
-        # Main pad.
-        draw.ellipse([cx - 25, cy - 17, cx + 25, cy + 20], fill=(255, 250, 232), outline=(205, 188, 158), width=3)
-        # Four toes, offset with a slight walking tilt.
-        for i, dx in enumerate((-27, -10, 9, 27)):
-            dy = -30 + abs(i - 1.5) * 5 + tilt * 0.12
-            draw.ellipse([cx + dx - 10, cy + dy - 12, cx + dx + 10, cy + dy + 12],
-                         fill=(255, 250, 232), outline=(205, 188, 158), width=3)
-        puff(draw, cx + rng.randint(-8, 8), cy + 4, 15, rng)
-    # A thinning scatter of fibres between the prints.
-    for x in range(820, 1005, 18):
-        y = 765 + int(24 * math.sin(x / 34))
-        draw.line([(x, y), (x + rng.randint(10, 26), y + rng.randint(-8, 8))],
-                  fill=(255, 248, 225), width=4)
-
-
-def draw_cat(draw, rng):
-    cx = 1042
-    fur = (245, 166, 76)
-    fur_light = (255, 199, 119)
-    fur_dark = (196, 105, 45)
-    cream = (255, 238, 205)
-    outline = (139, 72, 35)
-
-    # Soft shadow, then a tail curled neatly around the feet.
-    draw.ellipse([940, 790, 1150, 858], fill=(45, 92, 103))
-    tail_pts = []
-    for t in range(0, 101, 4):
-        a = math.radians(155 + t * 2.05)
-        tail_pts.append((cx + 92 * math.cos(a), 782 + 48 * math.sin(a)))
-    draw.line(tail_pts, fill=fur, width=34)
-    draw.line(tail_pts, fill=fur_light, width=18)
-    for t in range(8, 100, 16):
-        x, y = tail_pts[t // 4]
-        draw.line([(x - 10, y - 13), (x + 10, y + 13)], fill=fur_dark, width=7)
-
-    # Prim seated body: upright chest, wide haunches, tidy front legs.
-    draw.ellipse([cx - 88, 585, cx + 88, 825], fill=fur, outline=outline, width=6)
-    draw.ellipse([cx - 58, 620, cx + 58, 812], fill=cream)
-    draw.ellipse([cx - 112, 705, cx - 28, 828], fill=fur, outline=outline, width=5)
-    draw.ellipse([cx + 28, 705, cx + 112, 828], fill=fur, outline=outline, width=5)
-    # Body stripes.
-    for side in (-1, 1):
-        for i, y in enumerate((640, 685, 730)):
-            x = cx + side * (70 - i * 5)
-            draw.arc([x - 34, y - 18, x + 34, y + 30], start=300 if side < 0 else 160,
-                     end=80 if side < 0 else 20, fill=fur_dark, width=8)
-    # Front legs placed side by side like a model citizen.
-    draw.rounded_rectangle([cx - 48, 690, cx - 8, 820], radius=19, fill=fur_light, outline=outline, width=5)
-    draw.ellipse([cx - 58, 800, cx + 2, 838], fill=cream, outline=outline, width=5)
-    for dx in (-38, -22):
-        draw.line([(cx + dx, 812), (cx + dx, 830)], fill=outline, width=3)
-
-    # Raised right paw, held up in a solemn oath of innocence.
-    draw.line([(cx + 58, 665), (cx + 112, 575)], fill=fur, width=42)
-    draw.line([(cx + 58, 665), (cx + 112, 575)], fill=fur_light, width=26)
-    draw.ellipse([cx + 82, 518, cx + 146, 592], fill=cream, outline=outline, width=6)
-    for dx in (98, 114, 130):
-        draw.line([(cx + dx, 532), (cx + dx, 562)], fill=outline, width=4)
-    draw.ellipse([cx + 104, 558, cx + 126, 580], fill=(244, 145, 160))
-    for dx, dy in [(94, 548), (134, 548), (102, 578), (128, 578)]:
-        draw.ellipse([cx + dx - 7, dy - 7, cx + dx + 7, dy + 7], fill=(244, 145, 160))
-
-    # Head with tall ears and pink inners.
-    draw.polygon([(cx - 78, 520), (cx - 92, 408), (cx - 22, 468)], fill=fur, outline=outline, width=6)
-    draw.polygon([(cx + 78, 520), (cx + 94, 408), (cx + 22, 468)], fill=fur, outline=outline, width=6)
-    draw.polygon([(cx - 68, 500), (cx - 76, 440), (cx - 36, 478)], fill=(248, 166, 178))
-    draw.polygon([(cx + 68, 500), (cx + 78, 440), (cx + 36, 478)], fill=(248, 166, 178))
-    draw.ellipse([cx - 92, 452, cx + 92, 642], fill=fur, outline=outline, width=6)
-    draw.ellipse([cx - 62, 535, cx + 62, 638], fill=cream)
-    # Forehead and cheek stripes.
-    for dx in (-38, 0, 38):
-        draw.line([(cx + dx, 462), (cx + dx, 502)], fill=fur_dark, width=9)
-    for side in (-1, 1):
-        for y in (535, 565):
-            draw.line([(cx + side * 88, y), (cx + side * 58, y + 8)], fill=fur_dark, width=7)
-
-    # Huge round eyes staring straight at the viewer.
-    for side in (-1, 1):
-        ex = cx + side * 40
-        draw.ellipse([ex - 27, 505, ex + 27, 568], fill=(255, 255, 255), outline=outline, width=4)
-        draw.ellipse([ex - 19, 512, ex + 19, 562], fill=(66, 145, 92))
-        draw.ellipse([ex - 10, 518, ex + 10, 558], fill=(25, 25, 28))
-        draw.ellipse([ex - 7, 520, ex + 5, 534], fill=(255, 255, 255))
-        draw.ellipse([ex + 4, 542, ex + 12, 551], fill=(255, 255, 255))
-        # Raised innocent eyebrows.
-        draw.arc([ex - 28, 478, ex + 28, 516], start=205, end=335, fill=outline, width=5)
-
-    # Pink nose, tiny prim mouth and a halo of blush.
-    draw.polygon([(cx - 13, 570), (cx + 13, 570), (cx, 586)], fill=(238, 112, 140), outline=(176, 70, 96), width=3)
-    draw.arc([cx - 24, 578, cx, 604], start=15, end=150, fill=outline, width=4)
-    draw.arc([cx, 578, cx + 24, 604], start=30, end=165, fill=outline, width=4)
-    draw.ellipse([cx - 82, 565, cx - 48, 590], fill=(250, 184, 166))
-    draw.ellipse([cx + 48, 565, cx + 82, 590], fill=(250, 184, 166))
-
-    # Whiskers, with one damning strand of stuffing stuck to the left set.
-    whisker_ends = []
-    for side in (-1, 1):
-        for i, dy in enumerate((-8, 6, 20)):
-            start = (cx + side * 28, 578 + dy // 2)
-            end = (cx + side * 118, 562 + dy + i * 4)
-            draw.line([start, end], fill=(255, 255, 255), width=4)
-            draw.line([start, end], fill=(120, 92, 72), width=1)
-            whisker_ends.append(end)
-    # The incriminating fluffy strand, impossible to miss.
-    sx, sy = cx - 104, 568
-    for i in range(7):
-        x = sx - i * 9
-        y = sy + int(13 * math.sin(i * 1.25)) + i * 4
-        puff(draw, x, y, 17 - i, rng)
-    draw.line([(cx - 30, 574), (sx - 58, sy + 30)], fill=(255, 250, 232), width=7)
-
-    # A few stray fibres on the chest and raised paw for good measure.
-    for x, y in [(cx - 30, 660), (cx + 18, 700), (cx + 96, 610), (cx - 62, 760)]:
-        puff(draw, x, y, 13, rng)
-
-
-def draw_details(draw, rng):
-    # Extra airborne fluff drifting across the room.
+    # Loose strands and cat hair
     for _ in range(42):
-        x = rng.randint(560, 1120)
-        y = rng.randint(285, 720)
-        r = rng.randint(4, 11)
-        draw.ellipse([x - r, y - r * 0.7, x + r, y + r * 0.7],
-                     fill=(255, 250, 235), outline=(222, 205, 178), width=1)
-    # A toppled cushion on the floor completes the scene of the crime.
-    draw.rounded_rectangle([250, 724, 455, 802], radius=30, fill=(232, 126, 105), outline=(176, 78, 64), width=6)
-    draw.rounded_rectangle([275, 742, 430, 782], radius=22, fill=(244, 154, 128))
-    dashed_line(draw, (278, 788), (428, 788), fill=(255, 214, 190), width=3)
-    for offset in range(0, 55, 18):
-        draw.line([(330 + offset, 792), (358 + offset, 738)], fill=(255, 238, 220), width=5)
+        x = random.randint(600, 1040)
+        y = random.randint(380, 760)
+        draw.arc([x, y, x + random.randint(24, 58), y + random.randint(12, 30)],
+                 random.randint(0, 180), random.randint(200, 360),
+                 fill=(255, 255, 255), width=3)
+    for _ in range(28):
+        x = random.randint(650, 1020)
+        y = random.randint(430, 780)
+        draw.line([x, y, x + random.randint(-24, 24), y + random.randint(-8, 8)],
+                  fill=(235, 130, 55), width=3)
+
+    # Cat-shaped dent left in the seat cushion
+    draw.ellipse([650, 548, 790, 632], fill=(52, 112, 148))
+    draw.ellipse([718, 520, 792, 590], fill=(52, 112, 148))
+    draw.polygon([(728, 535), (718, 500), (748, 522)], fill=(52, 112, 148))
+    draw.polygon([(768, 528), (782, 496), (792, 535)], fill=(52, 112, 148))
+
+
+def paw_print(draw, cx, cy, scale=1.0, angle=0):
+    # Stuffing-white paw print: one pad and four toes, rotated as a group.
+    pieces = [(0, 8, 17, 13), (-24, -10, 8, 11), (-8, -18, 8, 12),
+              (9, -18, 8, 12), (24, -9, 8, 11)]
+    a = math.radians(angle)
+    for dx, dy, rx, ry in pieces:
+        x = cx + (dx * math.cos(a) - dy * math.sin(a)) * scale
+        y = cy + (dx * math.sin(a) + dy * math.cos(a)) * scale
+        draw.ellipse([x - rx * scale, y - ry * scale, x + rx * scale, y + ry * scale],
+                     fill=(255, 253, 248), outline=(218, 207, 190), width=2)
+
+
+def draw_trail(draw):
+    # A clear trail of stuffing paw prints from the sofa to the cat.
+    trail = [
+        (845, 735, 1.05, 18), (790, 772, 1.0, -14), (725, 748, 0.98, 16),
+        (665, 788, 0.95, -12), (600, 762, 0.92, 15), (540, 800, 0.9, -10),
+        (478, 775, 0.88, 14), (420, 812, 0.86, -8), (372, 790, 0.84, 10),
+    ]
+    for cx, cy, s, ang in trail:
+        paw_print(draw, cx, cy, s, ang)
+    for cx, cy in [(815, 752), (695, 770), (570, 782), (450, 795)]:
+        cotton_puff(draw, cx, cy, 18)
+
+
+def draw_cat(draw):
+    fur = (246, 145, 62)
+    cream = (255, 236, 205)
+    stripe = (196, 92, 38)
+    outline = (120, 62, 30)
+
+    # Tail curled neatly around the feet, striped tip in front
+    draw.arc([92, 690, 330, 845], 300, 150, fill=fur, width=34)
+    draw.arc([92, 690, 330, 845], 300, 150, fill=outline, width=3)
+    for ang in (318, 345, 12, 42):
+        a = math.radians(ang)
+        x, y = 211 + math.cos(a) * 119, 767 + math.sin(a) * 77
+        draw.line([x - 12, y - 8, x + 12, y + 8], fill=stripe, width=7)
+
+    # Sitting body, prim and upright
+    draw.ellipse([128, 585, 300, 825], fill=fur, outline=outline, width=6)
+    draw.ellipse([168, 645, 262, 820], fill=cream)
+    for y in (625, 665, 705):
+        draw.arc([140, y, 215, y + 42], 300, 80, fill=stripe, width=7)
+        draw.arc([220, y, 292, y + 42], 100, 240, fill=stripe, width=7)
+
+    # Hind paws tucked in front
+    for box in ([138, 795, 205, 838], [228, 795, 295, 838]):
+        draw.ellipse(box, fill=cream, outline=outline, width=5)
+        cx = (box[0] + box[2]) // 2
+        draw.line([cx - 14, 812, cx - 14, 830], fill=stripe, width=4)
+        draw.line([cx + 12, 812, cx + 12, 830], fill=stripe, width=4)
+
+    # One front leg planted straight down
+    rounded(draw, [160, 690, 198, 820], 18, fur, outline, 5)
+    draw.ellipse([152, 805, 208, 840], fill=cream, outline=outline, width=5)
+
+    # The other front paw raised high in innocence
+    draw.line([262, 660, 330, 565], fill=fur, width=42)
+    draw.line([262, 660, 330, 565], fill=outline, width=3)
+    draw.ellipse([300, 512, 366, 580], fill=cream, outline=outline, width=6)
+    for dx in (-18, 0, 18):
+        draw.line([333 + dx, 522, 333 + dx, 548], fill=stripe, width=5)
+    draw.ellipse([320, 548, 346, 570], fill=(244, 150, 165))
+
+    # Ears with pink inners
+    draw.polygon([(140, 520), (128, 420), (205, 478)], fill=fur, outline=outline)
+    draw.polygon([(292, 520), (304, 420), (227, 478)], fill=fur, outline=outline)
+    draw.polygon([(148, 500), (143, 448), (188, 482)], fill=(248, 168, 182))
+    draw.polygon([(284, 500), (289, 448), (244, 482)], fill=(248, 168, 182))
+
+    # Head
+    draw.ellipse([118, 462, 316, 650], fill=fur, outline=outline, width=6)
+    draw.ellipse([158, 548, 278, 642], fill=cream)
+    for dx in (-34, 0, 34):
+        draw.line([217 + dx, 472, 217 + dx, 508], fill=stripe, width=8)
+    for side in (-1, 1):
+        for dy in (0, 24):
+            x = 217 + side * 82
+            draw.line([x, 545 + dy, x + side * 28, 552 + dy], fill=stripe, width=6)
+
+    # Huge innocent eyes looking straight at the viewer
+    for cx in (172, 262):
+        draw.ellipse([cx - 27, 522,  cx + 27, 582], fill=(255, 255, 255), outline=outline, width=4)
+        draw.ellipse([cx - 17, 532, cx + 17, 576], fill=(62, 140, 92))
+        draw.ellipse([cx - 8, 540, cx + 8, 572], fill=(25, 25, 30))
+        draw.ellipse([cx - 13, 536, cx - 2, 550], fill=(255, 255, 255))
+        draw.ellipse([cx + 5, 560, cx + 13, 569], fill=(255, 255, 255))
+    # Raised brows of total innocence
+    draw.arc([140, 500, 205, 535], 200, 335, fill=stripe, width=6)
+    draw.arc([230, 500, 295, 535], 205, 340, fill=stripe, width=6)
+
+    # Pink nose and tiny prim mouth
+    draw.polygon([(202, 588), (232, 588), (217, 604)], fill=(240, 110, 140), outline=(170, 70, 95))
+    draw.arc([192, 598, 218, 622], 15, 160, fill=outline, width=4)
+    draw.arc([216, 598, 242, 622], 20, 165, fill=outline, width=4)
+
+    # Whiskers
+    for dy, tilt in [(-8, -14), (6, 0), (20, 14)]:
+        draw.line([168, 592 + dy, 82, 592 + dy + tilt], fill=(90, 70, 60), width=4)
+        draw.line([266, 592 + dy, 352, 592 + dy + tilt], fill=(90, 70, 60), width=4)
+
+    # The giveaway: a strand of stuffing stuck to the right whiskers
+    cotton_puff(draw, 318, 600, 24)
+    draw.arc([292, 588, 352, 632], 160, 330, fill=(255, 255, 255), width=7)
+    draw.line([330, 618, 352, 652], fill=(255, 255, 255), width=6)
+    cotton_puff(draw, 356, 660, 15)
 
 
 def main():
-    rng = random.Random(20261228)
-    image = Image.new("RGB", (W, H), (246, 226, 190))
-    draw = ImageDraw.Draw(image)
-    draw_background(draw)
-    draw_sofa(draw, rng)
-    draw_paw_trail(draw, rng)
-    draw_cat(draw, rng)
-    draw_details(draw, rng)
+    img = Image.new("RGB", (W, H), (250, 226, 190))
+    draw = ImageDraw.Draw(img)
+    draw_room(draw)
+    draw_sofa(draw)
+    draw_explosion(draw)
+    draw_trail(draw)
+    draw_cat(draw)
 
-    image.save("entry.png")
-    output_dir = os.environ.get("MAKEFUN_OUTPUT_DIR")
-    if output_dir:
-        os.makedirs(output_dir, exist_ok=True)
-        image.save(os.path.join(output_dir, "entry.png"))
-    print("One immaculate cat, one exploded sofa armrest, and a trail of evidence.")  # Exhibit A is still clinging to the suspect
+    img.save("entry.png")
+    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR")
+    if out_dir:
+        os.makedirs(out_dir, exist_ok=True)
+        img.save(os.path.join(out_dir, "entry.png"))
+    print("An immaculate cat beside an exploded sofa armrest, paw prints and stuffing on its whisker.")  # the whisker strand tells the whole story
 
 
 if __name__ == "__main__":
